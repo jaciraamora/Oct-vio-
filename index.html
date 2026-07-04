@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Painel Admin - Octávio</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+background:#efefef;
+padding:20px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+font-size:34px;
+font-weight:700;
+color:#1f2d45;
+margin-bottom:30px;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:15px;
+margin-bottom:20px;
+}
+
+.card{
+background:#fff;
+padding:25px;
+border-radius:22px;
+text-align:center;
+box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+
+.card h2{
+font-size:38px;
+color:#0090ad;
+margin-bottom:8px;
+}
+
+.card p{
+font-size:16px;
+color:#666;
+font-weight:500;
+}
+
+.botoes{
+display:flex;
+gap:10px;
+margin-bottom:20px;
+}
+
+button{
+flex:1;
+padding:14px;
+border:none;
+border-radius:16px;
+font-size:15px;
+font-weight:600;
+cursor:pointer;
+}
+
+#btnCopiar{
+background:#0090ad;
+color:#fff;
+}
+
+#btnCopiar:hover{
+background:#007c95;
+}
+
+.lista{
+display:flex;
+flex-direction:column;
+gap:15px;
+}
+
+.item{
+background:#fff;
+padding:22px;
+border-radius:22px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+
+.left{
+display:flex;
+flex-direction:column;
+gap:6px;
+}
+
+.nome{
+font-size:20px;
+font-weight:600;
+}
+
+.info{
+font-size:15px;
+color:#777;
+}
+
+.status{
+font-size:17px;
+font-weight:700;
+}
+
+.sim{color:green;}
+.nao{color:red;}
+
+.vazio{
+background:#fff;
+padding:40px;
+border-radius:22px;
+text-align:center;
+color:#888;
+}
+
+@media(max-width:600px){
+.stats{grid-template-columns:1fr 1fr;}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Octávio — Confirmações</h1>
+
+<div class="stats">
+
+<div class="card">
+<h2 id="grupoNoivo">0</h2>
+<p>CONFIRMADOS NOIVO</p>
+</div>
+
+<div class="card">
+<h2 id="grupoNoiva">0</h2>
+<p>CONFIRMADOS NOIVA</p>
+</div>
+
+<div class="card">
+<h2 id="totalNao">0</h2>
+<p>NÃO IRÃO</p>
+</div>
+
+<div class="card">
+<h2 id="total">0</h2>
+<p>TOTAL GERAL</p>
+</div>
+
+</div>
+
+<div class="botoes">
+<button id="btnCopiar">📋 Copiar Confirmados</button>
+</div>
+
+<div class="lista" id="lista">
+<div class="vazio">Nenhuma confirmação ainda</div>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyAsSjgshsBDhIKFJy1Zmncp9VW-512o0u0",
+authDomain: "evento-rsvp.firebaseapp.com",
+databaseURL: "https://evento-rsvp-default-rtdb.firebaseio.com",
+projectId: "evento-rsvp",
+storageBucket: "evento-rsvp.firebasestorage.app",
+messagingSenderId: "576746668608",
+appId: "1:576746668608:web:e5d2171aa65c3cddec95a5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const lista = document.getElementById("lista");
+const noivoEl = document.getElementById("grupoNoivo");
+const noivaEl = document.getElementById("grupoNoiva");
+const naoEl = document.getElementById("totalNao");
+const totalEl = document.getElementById("total");
+const btnCopiar = document.getElementById("btnCopiar");
+
+let confirmados = [];
+
+onValue(ref(db,'confirmacoes'), (snapshot)=>{
+
+lista.innerHTML = "";
+confirmados = [];
+
+let noivo = 0;
+let noiva = 0;
+let nao = 0;
+let total = 0;
+
+if(!snapshot.exists()){
+lista.innerHTML = `<div class="vazio">Nenhuma confirmação ainda</div>`;
+noivoEl.innerHTML = 0;
+noivaEl.innerHTML = 0;
+naoEl.innerHTML = 0;
+totalEl.innerHTML = 0;
+return;
+}
+
+snapshot.forEach((child)=>{
+
+const d = child.val();
+total++;
+
+if(d.presenca === "Sim"){
+confirmados.push(d.nome);
+
+if(d.grupo === "NOIVO") noivo++;
+if(d.grupo === "NOIVA") noiva++;
+}else{
+nao++;
+}
+
+lista.innerHTML += `
+<div class="item">
+<div class="left">
+<div class="nome">${d.nome}</div>
+<div class="info">Grupo: ${d.grupo}</div>
+</div>
+<div class="status ${d.presenca==="Sim"?"sim":"nao"}">${d.presenca}</div>
+</div>
+`;
+
+});
+
+noivoEl.innerHTML = noivo;
+noivaEl.innerHTML = noiva;
+naoEl.innerHTML = nao;
+totalEl.innerHTML = total;
+
+});
+
+// COPIAR CONFIRMADOS
+btnCopiar.addEventListener("click", ()=>{
+
+if(confirmados.length === 0){
+alert("Ainda não há confirmados.");
+return;
+}
+
+let texto = "LISTA DE CONFIRMADOS\n\n";
+
+confirmados.forEach((nome, i)=>{
+texto += `${i+1}. ${nome}\n`;
+});
+
+texto += `\nTotal: ${confirmados.length}`;
+
+navigator.clipboard.writeText(texto)
+.then(()=> alert("Lista copiada com sucesso!"))
+.catch(()=> alert("Erro ao copiar"));
+
+});
+
+</script>
+
+</body>
+</html>
